@@ -28,21 +28,24 @@ type Props = {
 };
 
 /**
- * Vague player presence: soft head/shoulder silhouette derived from uid.
+ * Vague player presence: soft layered silhouette derived from uid.
  * Others stay foggy; self is a bit clearer with accent ring.
  */
 export function PlayerAvatar({
   uid,
-  size = 56,
+  size = 64,
   isSelf = false,
   alive = true,
   ready = false,
 }: Props) {
   const h = hashUid(uid);
   const palette = PALETTES[h % PALETTES.length];
-  const headBias = ((h >> 3) % 7) - 3;
-  const shoulderWidth = 0.72 + ((h >> 6) % 5) * 0.04;
-  const fog = isSelf ? 0.95 : 0.72;
+  const headBias = ((h >> 3) % 9) - 4;
+  const headScale = 0.34 + ((h >> 5) % 6) * 0.02;
+  const shoulderWidth = 0.62 + ((h >> 6) % 8) * 0.035;
+  const shoulderHeight = 0.3 + ((h >> 9) % 5) * 0.025;
+  const mistY = 0.04 + ((h >> 11) % 5) * 0.02;
+  const tilt = ((h >> 13) % 7) - 3;
 
   const ring =
     !alive
@@ -51,7 +54,7 @@ export function PlayerAvatar({
         ? colors.accent
         : ready
           ? colors.success
-          : "rgba(255,255,255,0.12)";
+          : "rgba(255,255,255,0.14)";
 
   return (
     <View
@@ -66,60 +69,102 @@ export function PlayerAvatar({
         },
       ]}
     >
-      {/* soft ambient wash */}
+      <View style={[styles.fill, { backgroundColor: palette[1] }]} />
+
+      {/* outer fog bloom */}
       <View
         style={[
-          styles.fill,
+          styles.bloom,
           {
-            backgroundColor: palette[1],
-            opacity: fog,
-          },
-        ]}
-      />
-      <View
-        style={[
-          styles.mist,
-          {
+            width: size * 0.95,
+            height: size * 0.75,
+            borderRadius: size * 0.5,
             backgroundColor: palette[0],
-            opacity: isSelf ? 0.4 : 0.55,
-            transform: [{ translateY: size * 0.08 }],
+            opacity: isSelf ? 0.28 : 0.42,
+            transform: [{ translateY: size * mistY }, { rotate: `${tilt}deg` }],
           },
         ]}
       />
 
-      {/* shoulder mass */}
+      {/* soft secondary bloom for variety */}
+      <View
+        style={[
+          styles.bloom,
+          {
+            width: size * 0.7,
+            height: size * 0.55,
+            borderRadius: size * 0.4,
+            backgroundColor: palette[2],
+            opacity: isSelf ? 0.18 : 0.28,
+            transform: [
+              { translateX: -headBias * 1.5 },
+              { translateY: size * (mistY + 0.12) },
+            ],
+          },
+        ]}
+      />
+
+      {/* shoulder mass — soft ellipse */}
       <View
         style={[
           styles.shoulders,
           {
             width: size * shoulderWidth,
-            height: size * 0.38,
-            borderRadius: size * 0.2,
+            height: size * shoulderHeight,
+            borderRadius: size * 0.22,
             backgroundColor: palette[0],
-            opacity: isSelf ? 0.9 : 0.62,
-            bottom: size * 0.06,
+            opacity: isSelf ? 0.78 : 0.48,
+            bottom: size * 0.05,
+          },
+        ]}
+      />
+      <View
+        style={[
+          styles.shoulders,
+          {
+            width: size * (shoulderWidth + 0.12),
+            height: size * (shoulderHeight * 0.7),
+            borderRadius: size * 0.24,
+            backgroundColor: palette[1],
+            opacity: isSelf ? 0.35 : 0.3,
+            bottom: size * 0.02,
           },
         ]}
       />
 
-      {/* head */}
+      {/* head — slightly offset / scaled per uid */}
       <View
         style={[
           styles.head,
           {
-            width: size * 0.42,
-            height: size * 0.42,
-            borderRadius: size * 0.21,
+            width: size * headScale,
+            height: size * (headScale + 0.02),
+            borderRadius: size * headScale * 0.55,
             backgroundColor: palette[2],
-            opacity: isSelf ? 0.95 : 0.58,
-            top: size * 0.16,
+            opacity: isSelf ? 0.88 : 0.5,
+            top: size * (0.14 + ((h >> 15) % 4) * 0.01),
             transform: [{ translateX: headBias }],
           },
         ]}
       />
+      {/* soft head halo */}
+      <View
+        style={[
+          styles.head,
+          {
+            width: size * (headScale + 0.12),
+            height: size * (headScale + 0.12),
+            borderRadius: size,
+            backgroundColor: palette[2],
+            opacity: isSelf ? 0.16 : 0.22,
+            top: size * 0.1,
+            transform: [{ translateX: headBias * 0.6 }],
+          },
+        ]}
+      />
 
-      {/* extra fog veil for others */}
       {!isSelf ? <View style={styles.veil} /> : null}
+      {!isSelf ? <View style={styles.veilSoft} /> : null}
 
       {!alive ? <View style={styles.deadSlash} /> : null}
     </View>
@@ -141,11 +186,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
   },
-  mist: {
+  bloom: {
     position: "absolute",
-    width: "120%",
-    height: "70%",
-    borderRadius: 999,
   },
   shoulders: {
     position: "absolute",
@@ -159,7 +201,15 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(15,15,15,0.22)",
+    backgroundColor: "rgba(15,15,15,0.2)",
+  },
+  veilSoft: {
+    position: "absolute",
+    top: "35%",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: "rgba(15,15,15,0.18)",
   },
   deadSlash: {
     position: "absolute",
