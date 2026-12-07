@@ -1,0 +1,70 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "rooms": {
+      "$code": {
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.exists() || data.child('hostUid').val() == auth.uid)"
+        },
+        "members": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid"
+          }
+        },
+        "public": {
+          ".read": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists()",
+          ".write": "auth != null && data.parent().child('meta').child('hostUid').val() == auth.uid"
+        },
+        "intents": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid == $uid || data.parent().parent().child('meta').child('hostUid').val() == auth.uid)",
+            ".write": "auth != null && auth.uid == $uid"
+          }
+        },
+        "private": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid == $uid || data.parent().parent().child('meta').child('hostUid').val() == auth.uid)",
+            ".write": "auth != null && data.parent().parent().child('meta').child('hostUid').val() == auth.uid"
+          }
+        },
+        "chat": {
+          "day": {
+            ".read": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists()",
+            "$msgId": {
+              ".write": "auth != null && newData.child('uid').val() == auth.uid"
+            }
+          },
+          "wolves": {
+            ".read": "auth != null && root.child('rooms').child($code).child('public').child('wolfUids').child(auth.uid).exists()",
+            "$msgId": {
+              ".write": "auth != null && newData.child('uid').val() == auth.uid && root.child('rooms').child($code).child('public').child('wolfUids').child(auth.uid).exists()"
+            }
+          }
+        },
+        "wolves": {
+          "leaks": {
+            ".read": "auth != null && root.child('rooms').child($code).child('public').child('wolfUids').child(auth.uid).exists()",
+            ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() == auth.uid"
+          }
+        },
+        "host": {
+          ".read": "auth != null && data.parent().child('meta').child('hostUid').val() == auth.uid",
+          ".write": "auth != null && data.parent().child('meta').child('hostUid').val() == auth.uid"
+        }
+      }
+    },
+    "history": {
+      "$matchId": {
+        ".read": "auth != null && data.child('participantUids').child(auth.uid).exists()",
+        ".write": "auth != null && newData.child('hostUid').val() == auth.uid"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+dist/
+build/
+*.log
+.env
+.env.local
+.DS_Store
+coverage/
+apps/mobile/.expo/
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
