@@ -1,77 +1,59 @@
 # Nachtdorp
 
-iOS-first 3D weerwolven-dorp in **Godot 4.3**, geïnspireerd op de dag/kampvuur/nacht-loop van [Who Howls?](https://store.steampowered.com/app/5422500/Who_Howls/) — geen Among Us-taken, geen voice in deze MVP.
+Weerwolf social-deduction app (React Native / Expo) — virtuele cirkel, dag/nacht, WW-chat, visueel luisterdevice.
 
-## Wat speelt er
+> Het oude Godot 3D-prototype staat nog in `game/` (legacy). De actieve richting is de Expo-monorepo hieronder.
 
-- **Practice** met bots, of host/join via WebSocket (`host:poort`)
-- Rollen: dorpeling / weerwolf
-- **Dag** — loop door het winterdorp, stuur snelle tekstregels
-- **Kampvuur** — open stemmen, korte verdediging, schuldig/onschuldig
-- **Nacht** — dorpelingen in huizen; weerwolven kiezen een huis
-- **Ochtend** — slachtoffer + laatste woorden; wincheck
+## Architectuur (locked)
 
-## Vereisten
+- **Expo** iOS + Android (Expo Go → TestFlight / Play internal)
+- **Firebase Anonymous Auth** + **Realtime Database**
+- **Geen Cloud Functions** — host-device is referee (spoiler-vrije UI: host ziet alleen eigen rol)
+- Device cues: **visueel** (sector glow)
+- Disconnect: **skip stem**
+- Timers: **vaste presets**
 
-- [Godot 4.3+](https://godotengine.org/download) (Standard)
-- Voor iPhone: **Mac + Xcode** + Apple Developer account
-- iOS export templates in Godot (`Editor → Manage Export Templates`)
+## Monorepo
 
-## Lokaal spelen (editor)
+```
+apps/mobile              Expo Router app
+packages/shared          Types, timer presets, helpers
+packages/game-engine     Pure host state machine (testbaar)
+firebase/                RTDB security rules (geen functions/)
+game/                    Legacy Godot prototype
+```
+
+## Snel starten (local mock, geen Firebase)
 
 ```bash
-cd game
-godot4 --path . 
-# of: open de map `game/` in Godot en druk F5
+npm install
+npm run mobile
 ```
 
-1. Kies **Practice (met bots)**
-2. Druk **Start practice**
-3. WASD / virtuele joystick om te lopen; knoppen voor stemmen / huis / nacht
+Zonder `apps/mobile/.env` draait de app in **local mock mode**:
 
-Host/join op hetzelfde netwerk: één toestel **Host kamer**, anderen **Join** met `IP:9050`.
+1. Kies nickname → **Kamer maken**
+2. **+ 3 bots** → jezelf **Ready** → **Start spel**
+3. Rol reveal (alleen jouw rol) → dagfase
 
-## Dedicated server (optioneel)
+## Firebase koppelen
 
-De host in de app start al een WebSocket-server op poort **9050**. Voor een vaste server-machine kun je dezelfde scene headless draaien en clients laten joinen op dat adres.
+1. Volg `firebase/README.md`
+2. Kopieer `apps/mobile/.env.example` → `apps/mobile/.env` en vul web-config in
+3. `npm run mobile`
 
-```bash
-godot4 --path game --headless -- --server
-```
+## Scripts
 
-(`--server` flag is voorbereid; practice/host in de UI dekt de MVP.)
+| Command | Doel |
+|---|---|
+| `npm run mobile` | Expo dev server |
+| `npm run typecheck` | TS check alle workspaces |
+| `npm run test` | Engine unit tests |
 
-## iOS export (op jouw Mac)
+## Volgende bouwstenen
 
-1. Open `game/project.godot` in Godot 4.3 op macOS  
-2. **Project → Export → iOS** (preset `iOS` staat in `export_presets.cfg`)  
-3. Vul Team ID / provisioning in  
-4. Export als Xcode-project of archive  
-5. In Xcode: selecteer je iPhone → **Run**
-
-Bundle id (aanpasbaar): `com.nachtdorp.game`  
-Oriëntatie: landscape  
-
-> Deze Linux cloud-omgeving kan **geen IPA** bouwen. De game zelf ontwikkel/test je in de Godot-editor; device-install gebeurt op je Mac.
-
-## Projectstructuur
-
-```
-game/
-  project.godot
-  export_presets.cfg      # iOS first
-  scenes/main.tscn
-  scripts/
-    autoload/             # Net, Session
-    server/room_server.gd # authoritative fasen
-    world/village_world.gd
-    ui/                   # home, lobby, HUD, joystick
-```
-
-## Niet in MVP
-
-Proximity voice, 15 rollen, sporen, spoken, meerdere maps, App Store-release pipeline.
-
-## Licentie
-
-Code in deze repo: jouw project. Who Howls? is van CraftFullGames — dit is een eigen implementatie in dezelfde genre-richting, geen assets/code daarvan.
+- Dagchat + dagstemming UI
+- Nacht: WW-chat, kill-vote, listen vs minigame
+- Sector-leak naar wolven
+- Match history write
+- EAS Build / TestFlight
