@@ -4,7 +4,7 @@ import { colors } from "@/src/theme";
 import { PrivatePlayerState, PublicRoomState } from "@nachtdorp/shared";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 function roleLabel(role: PrivatePlayerState["role"] | undefined) {
   if (role === "werewolf") return "Weerwolf";
@@ -57,6 +57,14 @@ export default function GameScreen() {
     return Math.max(0, Math.ceil(ms / 1000));
   }, [publicState?.endsAt, publicState?.phase]);
 
+  const [previewVoteView, setPreviewVoteView] = useState(false);
+
+  const circlePerspective = useMemo(() => {
+    if (!publicState) return "immersive" as const;
+    if (publicState.phase === "day_vote" || previewVoteView) return "topdown" as const;
+    return "immersive" as const;
+  }, [publicState, previewVoteView]);
+
   if (!publicState) {
     return (
       <View style={styles.center}>
@@ -66,7 +74,7 @@ export default function GameScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} style={styles.scroll}>
       <View style={styles.header}>
         <Text style={styles.phase}>{phaseLabel(publicState.phase)}</Text>
         {endsIn != null ? <Text style={styles.timer}>{endsIn}s</Text> : null}
@@ -75,17 +83,27 @@ export default function GameScreen() {
       <View style={styles.roleCard}>
         <Text style={styles.roleEyebrow}>Jouw rol</Text>
         <Text style={styles.role}>{roleLabel(priv?.role)}</Text>
-        <Text style={styles.hint}>
-          Host ziet dit scherm hetzelfde — geen rollenoverzicht voor de host-speler.
-        </Text>
       </View>
 
       <CircleSeats
         seats={publicState.seats}
         selfUid={uid}
+        perspective={circlePerspective}
         glowBearingDeg={priv?.lastCue?.bearingDeg}
         glowSectorDeg={priv?.lastCue?.sectorDeg}
       />
+
+      {/* Temporary control until real day_vote UI exists */}
+      {publicState.phase !== "day_vote" && publicState.phase !== "ended" ? (
+        <Text
+          onPress={() => setPreviewVoteView((v) => !v)}
+          style={styles.viewToggle}
+        >
+          {previewVoteView
+            ? "Terug naar jouw blik"
+            : "Preview stem-bovenaanzicht"}
+        </Text>
+      ) : null}
 
       <View style={styles.log}>
         <Text style={styles.logTitle}>Log</Text>
@@ -105,15 +123,19 @@ export default function GameScreen() {
               : "Einde"}
         </Text>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  scroll: {
     flex: 1,
+    backgroundColor: colors.bg,
+  },
+  container: {
     padding: 20,
-    gap: 14,
+    gap: 12,
+    paddingBottom: 40,
     backgroundColor: colors.bg,
   },
   center: {
@@ -175,5 +197,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "center",
     marginTop: 8,
+  },
+  viewToggle: {
+    color: colors.accent,
+    textAlign: "center",
+    fontSize: 13,
+    fontWeight: "600",
+    paddingVertical: 6,
   },
 });

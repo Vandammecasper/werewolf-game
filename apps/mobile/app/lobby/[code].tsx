@@ -107,7 +107,7 @@ export default function LobbyScreen() {
         {publicState.seats.length} spelers · {isHost ? "jij bent host" : "wacht op host"}
       </Text>
 
-      <CircleSeats seats={publicState.seats} selfUid={uid} />
+      <CircleSeats seats={publicState.seats} selfUid={uid} perspective="immersive" />
 
       <Pressable style={[styles.btn, styles.secondary]} onPress={toggleReady} disabled={busy}>
         <Text style={styles.btnText}>{selfReady ? "Niet ready" : "Ready"}</Text>
