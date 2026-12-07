@@ -1,3 +1,5 @@
+import { PlayerAvatar } from "@/src/components/PlayerAvatar";
+import { colors } from "@/src/theme";
 import { Seat } from "@nachtdorp/shared";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -15,12 +17,17 @@ export function CircleSeats({
   glowBearingDeg = null,
   glowSectorDeg = null,
 }: Props) {
-  const size = 280;
-  const radius = 108;
+  const size = 332;
+  const radius = 122;
+  const avatar = 64;
+  const labelH = 18;
 
   return (
     <View style={[styles.board, { width: size, height: size }]}>
+      <View style={styles.atmosphere} />
       <View style={styles.centerRing} />
+      <View style={styles.centerDot} />
+
       {glowBearingDeg != null && glowSectorDeg != null ? (
         <View
           pointerEvents="none"
@@ -32,28 +39,44 @@ export function CircleSeats({
           ]}
         />
       ) : null}
+
       {seats.map((seat, index) => {
         const angle = (index / Math.max(seats.length, 1)) * Math.PI * 2 - Math.PI / 2;
-        const x = size / 2 + Math.cos(angle) * radius - 28;
-        const y = size / 2 + Math.sin(angle) * radius - 28;
+        const x = size / 2 + Math.cos(angle) * radius - avatar / 2;
+        const y = size / 2 + Math.sin(angle) * radius - avatar / 2 - 6;
         const isSelf = seat.uid === selfUid;
+
         return (
           <View
             key={seat.uid}
             style={[
-              styles.seat,
+              styles.seatWrap,
               {
                 left: x,
                 top: y,
-                opacity: seat.alive ? 1 : 0.35,
-                borderColor: isSelf ? "#c4a574" : seat.ready ? "#6f8f71" : "#3a3a3a",
+                width: avatar,
               },
             ]}
           >
-            <Text style={styles.seatText} numberOfLines={1}>
-              {seat.nickname}
+            <PlayerAvatar
+              uid={seat.uid}
+              size={avatar}
+              isSelf={isSelf}
+              alive={seat.alive}
+              ready={seat.ready}
+            />
+            <Text
+              style={[
+                styles.name,
+                isSelf && styles.nameSelf,
+                !seat.alive && styles.nameDead,
+              ]}
+              numberOfLines={1}
+            >
+              {isSelf ? "Jij" : seat.nickname}
             </Text>
-            {!seat.alive ? <Text style={styles.dead}>†</Text> : null}
+            {/* reserve space so names don't collide layout */}
+            <View style={{ height: labelH - 14 }} />
           </View>
         );
       })}
@@ -67,45 +90,56 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  atmosphere: {
+    position: "absolute",
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: "rgba(196, 165, 116, 0.05)",
+  },
   centerRing: {
     position: "absolute",
-    width: 160,
-    height: 160,
-    borderRadius: 80,
+    width: 168,
+    height: 168,
+    borderRadius: 84,
     borderWidth: 1,
-    borderColor: "#2c2c2c",
+    borderColor: "rgba(242, 239, 232, 0.08)",
+  },
+  centerDot: {
+    position: "absolute",
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "rgba(196, 165, 116, 0.35)",
   },
   glow: {
     position: "absolute",
-    width: 140,
-    height: 140,
-    borderTopWidth: 70,
-    borderRightWidth: 70,
-    borderTopColor: "rgba(196, 165, 116, 0.35)",
+    width: 150,
+    height: 150,
+    borderTopWidth: 75,
+    borderRightWidth: 75,
+    borderTopColor: "rgba(196, 165, 116, 0.28)",
     borderRightColor: "transparent",
-    borderRadius: 70,
+    borderRadius: 75,
   },
-  seat: {
+  seatWrap: {
     position: "absolute",
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2,
-    backgroundColor: "#161616",
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
+    gap: 4,
   },
-  seatText: {
-    color: "#f2efe8",
-    fontSize: 10,
-    fontWeight: "600",
+  name: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: "500",
     textAlign: "center",
+    maxWidth: 72,
   },
-  dead: {
-    position: "absolute",
-    bottom: 2,
-    color: "#a66",
-    fontSize: 10,
+  nameSelf: {
+    color: colors.accent,
+    fontWeight: "700",
+  },
+  nameDead: {
+    textDecorationLine: "line-through",
+    color: colors.danger,
   },
 });
